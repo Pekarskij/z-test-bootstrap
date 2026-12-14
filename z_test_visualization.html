@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Z-тест и бутстрэп — визуализация кода</title>
+<style>
+:root{
+  --bg:#0d1117;--panel:#161b22;--panel2:#1c2128;--border:#30363d;--border2:#21262d;
+  --text:#e6edf3;--muted:#8b949e;--faint:#484f58;
+  --ctrl:#58a6ff;--test:#f0883e;--good:#3fb950;--bad:#f85149;--violet:#bc8cff;--yellow:#d29922;
+  --mono:ui-monospace,SFMono-Regular,"Cascadia Code",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--ctrl);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 24px 90px}
+header.top{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;padding-bottom:22px;border-bottom:1px solid var(--border2)}
+header.top .eyebrow{font:12px var(--mono);color:var(--muted);letter-spacing:.04em}
+header.top h1{margin:4px 0 6px;font-size:32px;letter-spacing:-.01em}
+header.top p{margin:0;color:var(--muted);max-width:720px}
+nav.toc{display:flex;gap:6px;flex-wrap:wrap}
+nav.toc a{font-size:13px;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:4px 12px}
+nav.toc a:hover{color:var(--text);border-color:var(--muted);text-decoration:none}
+section{margin-top:44px;scroll-margin-top:16px}
+h2{font-size:22px;margin:0 0 4px;letter-spacing:-.005em}
+h3{font-size:15px;margin:0 0 8px}
+.lead{color:var(--muted);margin:0 0 18px;max-width:820px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px 18px}
+.card h3 small{color:var(--muted);font-weight:400}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g5{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:900px){.g2,.g3,.g4,.g5{grid-template-columns:1fr 1fr}.split{grid-template-columns:1fr!important}}
+.kpi .l{color:var(--muted);font-size:12.5px}
+.kpi .v{font:600 24px/1.25 var(--mono);margin-top:2px;white-space:nowrap}
+.kpi .s{color:var(--muted);font-size:12px;font-family:var(--mono)}
+.formula{font:15px/1.7 var(--mono);color:var(--text)}
+.formula .hl{color:var(--violet)}
+.muted{color:var(--muted)}
+.mono{font-family:var(--mono)}
+.c-ctrl{color:var(--ctrl)}.c-test{color:var(--test)}.c-good{color:var(--good)}.c-bad{color:var(--bad)}.c-vio{color:var(--violet)}
+.badge{display:inline-block;font:600 11px var(--mono);padding:2px 8px;border-radius:999px;border:1px solid}
+.badge.yes{color:var(--good);border-color:#238636;background:#2386361f}
+.badge.no{color:var(--muted);border-color:var(--border)}
+.note{font-size:13px;color:var(--muted);border-left:3px solid var(--border);padding:2px 0 2px 12px;margin:12px 0 0}
+
+/* flow + code */
+.split{display:grid;grid-template-columns:400px minmax(0,1fr);gap:16px;align-items:start}
+.flow{display:flex;flex-direction:column;gap:0}
+.step{position:relative;display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--panel);cursor:pointer;transition:border-color .15s,background .15s;margin-bottom:10px}
+.step:not(:last-child)::after{content:"";position:absolute;left:23px;bottom:-11px;width:2px;height:10px;background:var(--border)}
+.step:hover{border-color:var(--muted)}
+.step.active{border-color:var(--ctrl);background:#132339}
+.step .num{flex:none;width:24px;height:24px;border-radius:50%;background:var(--panel2);border:1px solid var(--border);display:grid;place-items:center;font:600 11px var(--mono);color:var(--muted)}
+.step.active .num{background:var(--ctrl);color:#0d1117;border-color:var(--ctrl)}
+.step .t{font-weight:600;font-size:14px}
+.step .d{color:var(--muted);font-size:12.5px;line-height:1.45;margin-top:2px}
+.step>div{min-width:0}
+.step .fn{font:11.5px var(--mono);color:var(--violet);overflow-wrap:anywhere}
+.step.sub{margin-left:34px;padding:7px 10px;background:var(--bg)}
+.step.sub::after{left:20px}
+.step.sub .num{width:20px;height:20px;font-size:10px}
+.codebox{position:sticky;top:12px}
+.codebar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 10px;border:1px solid var(--border);border-bottom:0;border-radius:10px 10px 0 0;background:var(--panel)}
+.codebar .file{font:600 12.5px var(--mono);margin-right:8px}
+.chip{font:11.5px var(--mono);color:var(--muted);background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:2px 8px;cursor:pointer}
+.chip:hover{color:var(--text);border-color:var(--muted)}
+.code{position:relative;background:var(--bg);border:1px solid var(--border);border-radius:0 0 10px 10px;overflow:auto;max-height:calc(100vh - 90px);min-height:420px;font:12.5px/1.6 var(--mono);padding:6px 0}
+.code .ln{display:flex;white-space:pre;padding-right:16px;border-left:3px solid transparent}
+.code .n{flex:none;width:46px;text-align:right;padding-right:14px;color:var(--faint);user-select:none}
+.code .ln.hl{background:#388bfd1f;border-left-color:var(--ctrl)}
+.code .ln.hl .n{color:var(--ctrl)}
+.code .ln.hl2{background:#bc8cff14;border-left-color:var(--violet)}
+.tk-k{color:#ff7b72}.tk-s{color:#a5d6ff}.tk-c{color:#8b949e;font-style:italic}.tk-m{color:#79c0ff}.tk-f{color:#d2a8ff}.tk-b{color:#ffa657}.tk-d{color:#7ee787}
+
+/* controls */
+.controls{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px 18px}
+.ctl label{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)}
+.ctl label b{font:600 12.5px var(--mono);color:var(--text)}
+.ctl input[type=range]{width:100%;accent-color:var(--ctrl)}
+.ctl select,.ctl input[type=number]{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:5px 8px;font:13px var(--mono)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+button.btn{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:6px 12px;font-size:13px;cursor:pointer}
+button.btn:hover{border-color:var(--muted)}
+button.btn.primary{background:#238636;border-color:#2ea043}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:7px;overflow:hidden}
+.seg button{background:var(--bg);color:var(--muted);border:0;padding:6px 12px;font:12.5px var(--mono);cursor:pointer}
+.seg button+button{border-left:1px solid var(--border)}
+.seg button.on{background:var(--panel2);color:var(--text)}
+
+/* tables */
+table.t{width:100%;border-collapse:collapse;font-size:13.5px}
+table.t th{text-align:left;color:var(--muted);font-weight:500;font-size:12px;border-bottom:1px solid var(--border);padding:6px 10px}
+table.t td{border-bottom:1px solid var(--border2);padding:7px 10px;font-family:var(--mono)}
+table.t td.num,table.t th.num{text-align:right}
+
+/* charts */
+svg.chart{width:100%;height:auto;display:block;overflow:visible}
+svg .grid{stroke:var(--border2);stroke-width:1}
+svg .axis{stroke:var(--border);stroke-width:1}
+svg .tick{fill:var(--muted);font:10.5px var(--mono)}
+svg .lbl{fill:var(--muted);font:11.5px -apple-system,"Segoe UI",sans-serif}
+svg .vl{font:600 10.5px var(--mono)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:2px 0 6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.legend i.ln{height:2px;width:14px;vertical-align:3px}
+footer{margin-top:60px;padding-top:18px;border-top:1px solid var(--border2);color:var(--muted);font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div>
+    <div class="eyebrow">Pekarskij / z-test-bootstrap · z-test.py</div>
+    <h1>Z-тест для долей и бутстрэп на Cookie Cats</h1>
+    <p>Где поставить первые ворота в игре, на 30-м или на 40-м уровне? Скрипт сравнивает удержание игроков на 1-й и 7-й день двумя способами: аналитическим Z-тестом для долей и бутстрэпом. Эффект считается значимым, только если его подтверждают оба метода.</p>
+  </div>
+  <nav class="toc"><a href="#data">Данные</a><a href="#code">Код</a><a href="#lab">Тесты вживую</a><a href="#result">Итог</a></nav>
+</header>
+
+<section id="data">
+  <h2>Данные: Cookie_Cats_cleaned_v01.csv</h2>
+  <p class="lead">Одна строка — один игрок: <span class="mono">userid, version, sum_gamerounds, retention_1, retention_7</span>. Группа <span class="c-ctrl">gate_30</span> — контроль, <span class="c-test">gate_40</span> — тест. Ниже агрегаты, которые скрипт получает в строках 107–112.</p>
+  <div class="grid g4">
+    <div class="card kpi"><div class="l">Игроков всего</div><div class="v">90 189</div><div class="s">после очистки</div></div>
+    <div class="card kpi"><div class="l"><span class="c-ctrl">gate_30</span> · контроль</div><div class="v c-ctrl">44 700</div><div class="s">49.6% выборки</div></div>
+    <div class="card kpi"><div class="l"><span class="c-test">gate_40</span> · тест</div><div class="v c-test">45 489</div><div class="s">50.4% выборки</div></div>
+    <div class="card kpi"><div class="l">Метрики</div><div class="v" style="font-size:18px;padding-top:6px">retention_1 · retention_7</div><div class="s">бинарные True/False</div></div>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>retention_1 <small>доля и 95% ДИ</small></h3><div id="ch-r1"></div></div>
+    <div class="card"><h3>retention_7 <small>доля и 95% ДИ</small></h3><div id="ch-r7"></div></div>
+  </div>
+  <p class="note">Масштаб оси увеличен: разница в доли процента, поэтому на шкале 0–100% её не было бы видно. Интервалы Уилсона/Вальда при n ≈ 45 тыс. практически совпадают; здесь показан Вальд.</p>
+</section>
+
+<section id="code">
+  <h2>Как устроен код</h2>
+  <p class="lead">Нажмите на шаг, чтобы подсветить строки <span class="mono">z-test.py</span>. Синим отмечен сам шаг, фиолетовым — тело вызываемой функции.</p>
+  <div class="split">
+    <div class="flow">
+      <div class="step" data-lines="97-99"><div class="num">1</div><div><div class="t">Загрузка CSV</div><div class="d">Файл лежит рядом со скриптом: <span class="mono">Path(__file__).parent</span>.</div></div></div>
+      <div class="step" data-lines="101-103"><div class="num">2</div><div><div class="t">Параметры</div><div class="d">α = 0.05, метрики retention_1 и retention_7.</div></div></div>
+      <div class="step" data-lines="106-112"><div class="num">3</div><div><div class="t">Для каждой метрики: разбиение на группы</div><div class="d">gate_30 → ctrl, gate_40 → test; массивы 0/1, число успехов k и размер n.</div></div></div>
+      <div class="step" data-lines="114-120" data-sub="8-54"><div class="num">4</div><div><div class="t">proportions_ztest</div><div class="d">Аналитический тест по агрегатам k и n, без поправки на непрерывность.</div></div></div>
+      <div class="step sub" data-lines="20-25"><div class="num">4a</div><div><div class="t">Проверки</div><div class="d">n > 0, 0 ≤ k ≤ n.</div></div></div>
+      <div class="step sub" data-lines="27-35"><div class="num">4b</div><div><div class="t">Объединённая доля и SE при H₀</div><div class="d">p̂ = (k<sub>t</sub>+k<sub>c</sub>)/(n<sub>t</sub>+n<sub>c</sub>), SE = √(p̂(1−p̂)(1/n<sub>t</sub>+1/n<sub>c</sub>)).</div></div></div>
+      <div class="step sub" data-lines="37-54"><div class="num">4c</div><div><div class="t">z и p-value</div><div class="d">z = (p<sub>t</sub> − p<sub>c</sub>)/SE; p = 2·sf(|z|) для двусторонней гипотезы.</div></div></div>
+      <div class="step" data-lines="122-127" data-sub="57-94"><div class="num">5</div><div><div class="t">bootstrap_2samp</div><div class="d">Ресэмплинг сырых 0/1 массивов, random_state = 42.</div></div></div>
+      <div class="step sub" data-lines="68-77"><div class="num">5a</div><div><div class="t">Батчи ресэмплов</div><div class="d">5000 ресэмплов батчами по 500: матрица индексов (500 × n) и средние по строкам.</div></div></div>
+      <div class="step sub" data-lines="79-94"><div class="num">5b</div><div><div class="t">Хвосты и p-value</div><div class="d">p = min(1, 2·min(P(Δ≤0), P(Δ≥0))).</div></div></div>
+      <div class="step" data-lines="129-138"><div class="num">6</div><div><div class="t">Сбор результатов</div><div class="d">Доли в %, разница в п.п., z, оба p-value; <span class="mono">significant</span> — только если значимы оба.</div></div></div>
+      <div class="step" data-lines="140-141"><div class="num">7</div><div><div class="t">Вывод таблицы</div><div class="d">pandas DataFrame без индекса.</div></div></div>
+    </div>
+    <div class="codebox">
+      <div class="codebar"><span class="file">z-test.py</span>
+        <span class="chip" data-lines="8-54">proportions_ztest</span><span class="chip" data-lines="57-94">bootstrap_2samp</span><span class="chip" data-lines="97-141">основной сценарий</span>
+      </div>
+      <div class="code" id="code-view"></div>
+    </div>
+  </div>
+</section>
+
+<section id="lab">
+  <h2>Оба теста вживую</h2>
+  <p class="lead">Функции перенесены на JavaScript и считаются по реальным агрегатам датасета. Меняйте метрику, гипотезу и α, чтобы увидеть, как меняются область отвержения и p-value.</p>
+  <div class="card">
+    <div class="controls">
+      <div class="ctl"><label>Метрика</label><div class="seg" id="seg-metric"><button data-v="retention_1" class="on">retention_1</button><button data-v="retention_7">retention_7</button></div></div>
+      <div class="ctl"><label>alternative</label><select id="alt"><option value="two-sided">two-sided</option><option value="greater">greater (test > ctrl)</option><option value="less">less (test &lt; ctrl)</option></select></div>
+      <div class="ctl"><label>α <b id="v-alpha"></b></label><input type="range" id="alpha" min="0.01" max="0.10" step="0.01" value="0.05"></div>
+      <div class="ctl"><label>n_boot <b id="v-nboot"></b></label><input type="range" id="nboot" min="1000" max="20000" step="1000" value="5000"></div>
+      <div class="ctl"><label>random_state</label><input type="number" id="seed" value="42"></div>
+    </div>
+  </div>
+
+  <div class="grid g5" style="margin-top:14px">
+    <div class="card kpi"><div class="l"><span class="c-ctrl">gate_30</span></div><div class="v c-ctrl" id="k-c"></div><div class="s" id="k-c-s"></div></div>
+    <div class="card kpi"><div class="l"><span class="c-test">gate_40</span></div><div class="v c-test" id="k-t"></div><div class="s" id="k-t-s"></div></div>
+    <div class="card kpi"><div class="l">diff_pp</div><div class="v" id="k-d"></div><div class="s" id="k-d-s"></div></div>
+    <div class="card kpi"><div class="l">z_stat · z_pvalue</div><div class="v" id="k-z"></div><div class="s" id="k-zp"></div></div>
+    <div class="card kpi"><div class="l">boot_pvalue</div><div class="v" id="k-b"></div><div class="s" id="k-bs"></div></div>
+  </div>
+
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card">
+      <h3>Z-тест: где z относительно N(0, 1)</h3>
+      <div class="legend"><span><i style="background:#f8514955"></i>область отвержения (α)</span><span><i style="background:var(--test)"></i>p-value (площадь хвоста)</span><span><i class="ln" style="background:var(--text)"></i>наблюдаемый z</span></div>
+      <div id="ch-z"></div>
+      <div class="formula" style="font-size:13px;margin-top:6px" id="z-formula"></div>
+    </div>
+    <div class="card">
+      <h3>Бутстрэп: распределение Δ = p<sub>test</sub> − p<sub>ctrl</sub></h3>
+      <div class="legend"><span><i style="background:var(--test)"></i>хвост, по которому считается p</span><span><i style="background:#58a6ff"></i>остальные ресэмплы</span><span><i class="ln" style="background:var(--bad)"></i>Δ = 0</span><span><i class="ln" style="background:var(--violet)"></i>95% перцентильный ДИ</span></div>
+      <div id="ch-boot"></div>
+      <div class="formula" style="font-size:13px;margin-top:6px" id="b-formula"></div>
+    </div>
+  </div>
+  <p class="note">Как ресэмплируются 0/1-данные: среднее бутстрэп-выборки из n бинарных значений имеет распределение Binomial(n, p̂)/n. Скрипт честно тянет n индексов на каждый ресэмпл (5000 × 45 000 ≈ 225 млн обращений на группу). В браузере это заменено нормальной аппроксимацией биномиального распределения, которая при n ≈ 45 тыс. неотличима от точного. Поэтому boot_pvalue здесь немного отличается от вывода скрипта.</p>
+</section>
+
+<section id="result">
+  <h2>Итоговая таблица <span class="muted mono" style="font-size:14px">res_df</span></h2>
+  <p class="lead">То же, что печатает <span class="mono">print(res_df.to_string(index=False))</span>, пересчитанное с текущими α, гипотезой и n_boot.</p>
+  <div class="card"><table class="t" id="restable"></table></div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>Вывод</h3><div id="verdict" style="font-size:14.5px"></div></div>
+    <div class="card"><h3>Z-тест против бутстрэпа</h3>
+      <div style="font-size:14px">
+        <p style="margin:0 0 8px"><b>Z-тест</b> считает SE <i>при H₀</i> через объединённую долю. Это одна формула, мгновенный расчёт, но он опирается на нормальную аппроксимацию.</p>
+        <p style="margin:0"><b>Бутстрэп</b> строит распределение Δ вокруг <i>наблюдаемой</i> разницы и ничего не предполагает о его форме. На больших бинарных выборках оба метода дают почти одинаковые p-value, а требование «значимы оба» служит перекрёстной проверкой.</p>
+      </div></div>
+  </div>
+</section>
+
+<footer>Сгенерировано по коду репозитория <a href="https://github.com/Pekarskij/z-test-bootstrap">Pekarskij/z-test-bootstrap</a> (коммит 3950a72). Агрегаты посчитаны по Cookie_Cats_cleaned_v01.csv; расчёты в браузере.</footer>
+</div>
+
+<script type="text/plain" id="py-src">
+from pathlib import Path
+from typing import Literal
+import numpy as np
+import pandas as pd
+from scipy.stats import norm
+
+
+def proportions_ztest(
+    count_test: int,
+    nobs_test: int,
+    count_ctrl: int,
+    nobs_ctrl: int,
+    alternative: str = 'two-sided',
+) -> tuple[float, float]:
+    """Двухвыборочный Z-тест для долей без поправки на непрерывность.
+
+    Returns:
+        Кортеж (z_stat, p_value).
+    """
+    if nobs_test <= 0 or nobs_ctrl <= 0:
+        raise ValueError('Размеры выборок должны быть положительными.')
+    if not (0 <= count_test <= nobs_test and 0 <= count_ctrl <= nobs_ctrl):
+        raise ValueError(
+            'Число успехов должно находиться в пределах [0, размер выборки].'
+        )
+
+    p_test = count_test / nobs_test
+    p_ctrl = count_ctrl / nobs_ctrl
+    diff = p_test - p_ctrl
+
+    # Стандартная ошибка при H0 через объединённую долю
+    p_pooled = (count_test + count_ctrl) / (nobs_test + nobs_ctrl)
+    se_h0 = np.sqrt(
+        p_pooled * (1 - p_pooled) * (1 / nobs_test + 1 / nobs_ctrl)
+    )
+
+    if se_h0 == 0:
+        return 0.0, 1.0
+
+    z_stat = float(diff / se_h0)
+
+    if alternative == 'two-sided':
+        p_value = float(2 * norm.sf(abs(z_stat)))
+    elif alternative == 'greater':
+        p_value = float(norm.sf(z_stat))
+    elif alternative == 'less':
+        p_value = float(norm.cdf(z_stat))
+    else:
+        raise ValueError(
+            "Параметр alternative должен быть 'two-sided', 'greater' или"
+            " 'less'."
+        )
+
+    return z_stat, p_value
+
+
+def bootstrap_2samp(
+    sample_test: np.ndarray,
+    sample_ctrl: np.ndarray,
+    *,
+    n_boot: int = 5000,
+    batch_size: int = 500,
+    alternative: Literal['two-sided', 'greater', 'less'] = 'two-sided',
+    random_state: int | None = None,
+) -> float:
+    """Векторизованный батчевый бутстрэп для разницы средних (возвращает p-value)."""
+    n_t, n_c = len(sample_test), len(sample_ctrl)
+    rng = np.random.default_rng(random_state)
+    boot_diffs = np.empty(n_boot, dtype=float)
+
+    for start in range(0, n_boot, batch_size):
+        end = min(start + batch_size, n_boot)
+        curr_batch = end - start
+        idx_t = rng.integers(0, n_t, size=(curr_batch, n_t))
+        idx_c = rng.integers(0, n_c, size=(curr_batch, n_c))
+        boot_diffs[start:end] = np.mean(sample_test[idx_t], axis=1) - np.mean(
+            sample_ctrl[idx_c], axis=1
+        )
+
+    p_left = float(np.mean(boot_diffs <= 0.0))
+    p_right = float(np.mean(boot_diffs >= 0.0))
+
+    if alternative == 'two-sided':
+        p_value = float(min(1.0, 2.0 * min(p_left, p_right)))
+    elif alternative == 'greater':
+        p_value = p_left
+    elif alternative == 'less':
+        p_value = p_right
+    else:
+        raise ValueError(
+            "alternative должен быть 'two-sided', 'greater' или 'less'."
+        )
+
+    return p_value
+
+
+# 1. Загрузка данных (CSV лежит в одной папке со скриптом)
+csv_path = Path(__file__).resolve().parent / 'Cookie_Cats_cleaned_v01.csv'
+df = pd.read_csv(csv_path)
+
+alpha = 0.05
+metrics = ['retention_1', 'retention_7']
+results = []
+
+# 2. Расчёт Z-теста для долей и бутстрэпа по каждой метрике
+for metric in metrics:
+    ctrl = df.loc[df['version'] == 'gate_30', metric].astype(int).to_numpy()
+    test = df.loc[df['version'] == 'gate_40', metric].astype(int).to_numpy()
+
+    k_ctrl, n_ctrl = int(ctrl.sum()), len(ctrl)
+    k_test, n_test = int(test.sum()), len(test)
+    p_ctrl, p_test = k_ctrl / n_ctrl, k_test / n_test
+
+    z_stat, p_val_z = proportions_ztest(
+        count_test=k_test,
+        nobs_test=n_test,
+        count_ctrl=k_ctrl,
+        nobs_ctrl=n_ctrl,
+        alternative='two-sided',
+    )
+
+    p_val_boot = bootstrap_2samp(
+        test,
+        ctrl,
+        alternative='two-sided',
+        random_state=42,
+    )
+
+    results.append({
+        'metric': metric,
+        'gate_30_%': round(p_ctrl * 100, 2),
+        'gate_40_%': round(p_test * 100, 2),
+        'diff_pp': round((p_test - p_ctrl) * 100, 2),
+        'z_stat': round(z_stat, 3),
+        'z_pvalue': round(p_val_z, 4),
+        'boot_pvalue': round(p_val_boot, 4),
+        'significant': (p_val_z < alpha) and (p_val_boot < alpha),
+    })
+
+res_df = pd.DataFrame(results)
+print(res_df.to_string(index=False))
+</script>
+<script>
+/* ---------- общие утилиты: RNG, распределения, статистика, графики, подсветка кода ---------- */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function makeGauss(r) {
+  let spare = null;
+  return () => {
+    if (spare !== null) { const s = spare; spare = null; return s; }
+    let u, v, s;
+    do { u = r() * 2 - 1; v = r() * 2 - 1; s = u * u + v * v; } while (s >= 1 || s === 0);
+    const m = Math.sqrt(-2 * Math.log(s) / s);
+    spare = v * m; return u * m;
+  };
+}
+
+/* распределения */
+function erfc(x) {
+  const z = Math.abs(x), t = 1 / (1 + 0.5 * z);
+  const r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 +
+    t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+  return x >= 0 ? r : 2 - r;
+}
+const normSf = z => 0.5 * erfc(z / Math.SQRT2);
+const normCdf = z => 0.5 * erfc(-z / Math.SQRT2);
+const normPdf = z => Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI);
+function normInv(p) {
+  const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239],
+    b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572],
+    c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783],
+    d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
+  const pl = 0.02425; let q, r;
+  if (p < pl) { q = Math.sqrt(-2 * Math.log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  if (p > 1 - pl) { q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  q = p - 0.5; r = q * q;
+  return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+}
+function lgamma(x) {
+  const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+  let y = x, tmp = x + 5.5; tmp -= (x + 0.5) * Math.log(tmp);
+  let ser = 1.000000000190015; for (const ci of c) ser += ci / ++y;
+  return -tmp + Math.log(2.5066282746310005 * ser / x);
+}
+function betacf(a, b, x) {
+  const FPMIN = 1e-300, EPS = 3e-14; const qab = a + b, qap = a + 1, qam = a - 1;
+  let c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < FPMIN) d = FPMIN; d = 1 / d; let h = d;
+  for (let m = 1; m <= 400; m++) {
+    const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+    d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN; c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+    d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN; c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN; d = 1 / d;
+    const del = d * c; h *= del; if (Math.abs(del - 1) < EPS) break;
+  }
+  return h;
+}
+function ibeta(x, a, b) {
+  if (x <= 0) return 0; if (x >= 1) return 1;
+  const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+  return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b;
+}
+function tSf(t, df) {               // аналог scipy.stats.t.sf
+  if (!isFinite(t)) return t > 0 ? 0 : 1;
+  const tail = 0.5 * ibeta(df / (df + t * t), df / 2, 0.5);
+  return t > 0 ? tail : 1 - tail;
+}
+function tInv(p, df) {              // квантиль t-распределения бисекцией
+  let lo = -60, hi = 60;
+  for (let i = 0; i < 100; i++) { const mid = (lo + hi) / 2; if (1 - tSf(mid, df) < p) lo = mid; else hi = mid; }
+  return (lo + hi) / 2;
+}
+
+/* описательная статистика */
+function mean(a) { let s = 0; for (let i = 0; i < a.length; i++) s += a[i]; return s / a.length; }
+function varS(a) { const m = mean(a); let s = 0; for (let i = 0; i < a.length; i++) { const d = a[i] - m; s += d * d; } return s / (a.length - 1); }
+function covS(a, b) { const ma = mean(a), mb = mean(b); let s = 0; for (let i = 0; i < a.length; i++) s += (a[i] - ma) * (b[i] - mb); return s / (a.length - 1); }
+function percentile(sorted, q) {    // как np.percentile (linear)
+  const pos = (sorted.length - 1) * q / 100, lo = Math.floor(pos), hi = Math.ceil(pos);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+}
+function minmax(arrs) {
+  let lo = Infinity, hi = -Infinity;
+  for (const a of arrs) for (let i = 0; i < a.length; i++) { const v = a[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+  return [lo, hi];
+}
+
+/* форматирование */
+const fmtP = p => p == null || isNaN(p) ? '—' : p < 1e-4 ? '< 0.0001' : p.toFixed(4);
+const fmt = (v, d = 2) => (v >= 0 ? '' : '−') + Math.abs(v).toFixed(d);
+const fmtS = (v, d = 2) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+const pct = (v, d = 1) => (v * 100).toFixed(d) + '%';
+const sigBadge = (p, a) => p < a ? '<span class="badge yes">значимо</span>' : '<span class="badge no">не значимо</span>';
+function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+
+/* ---------- SVG-графики ---------- */
+const sc = (d0, d1, r0, r1) => { const k = (r1 - r0) / ((d1 - d0) || 1); return v => r0 + (v - d0) * k; };
+function niceTicks(a, b, n = 5) {
+  const span = b - a; if (!(span > 0)) return [a];
+  const s0 = span / n, mag = 10 ** Math.floor(Math.log10(s0)), e = s0 / mag;
+  const step = (e >= 7.5 ? 10 : e >= 3.5 ? 5 : e >= 1.5 ? 2 : 1) * mag, out = [];
+  for (let v = Math.ceil(a / step) * step; v <= b + step * 1e-9; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+function frame({ W, H, m, x, y, xt = [], yt = [], fx = v => v, fy = v => v, xlabel = '', ylabel = '' }) {
+  let s = '';
+  for (const t of yt) { const py = y(t); s += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${py}" y2="${py}"/>` + (fy(t) !== '' ? `<text class="tick" x="${m.l - 6}" y="${py + 3.5}" text-anchor="end">${fy(t)}</text>` : ''); }
+  for (const t of xt) { const px = x(t); s += `<line class="grid" x1="${px}" x2="${px}" y1="${m.t}" y2="${H - m.b}"/><text class="tick" x="${px}" y="${H - m.b + 15}" text-anchor="middle">${fx(t)}</text>`; }
+  s += `<line class="axis" x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}"/>`;
+  if (xlabel) s += `<text class="lbl" x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle">${xlabel}</text>`;
+  if (ylabel) s += `<text class="lbl" transform="translate(12 ${(m.t + H - m.b) / 2}) rotate(-90)" text-anchor="middle">${ylabel}</text>`;
+  return s;
+}
+function vlinesSVG(vlines, x, m, H) {
+  return vlines.map((v, i) => {
+    const px = x(v.x);
+    return `<line x1="${px}" x2="${px}" y1="${m.t}" y2="${H - m.b}" stroke="${v.color}" stroke-width="1.6" ${v.dash ? 'stroke-dasharray="4 3"' : ''}/>` +
+      (v.label ? `<text class="vl" x="${px + (v.anchor === 'end' ? -5 : 5)}" y="${m.t + 11 + i * 13}" fill="${v.color}" text-anchor="${v.anchor || 'start'}">${v.label}</text>` : '');
+  }).join('');
+}
+/* гистограмма (плотность) для одной или нескольких серий */
+function histSVG(series, o = {}) {
+  const W = o.W || 560, H = o.H || 250, bins = o.bins || 45, m = { l: 16, r: 14, t: 14, b: 38 };
+  let [lo, hi] = o.lo != null ? [o.lo, o.hi] : minmax(series.map(s => s.values));
+  const bw = (hi - lo) / bins;
+  const dens = series.map(s => {
+    const c = new Float64Array(bins); const n = s.values.length;
+    for (let i = 0; i < n; i++) { let k = Math.floor((s.values[i] - lo) / bw); if (k === bins) k--; if (k >= 0 && k < bins) c[k]++; }
+    return Array.from(c, v => v / (n * bw));
+  });
+  let ymax = 0; for (const d of dens) for (const v of d) ymax = Math.max(ymax, v); ymax *= 1.12;
+  const x = sc(lo, hi, m.l, W - m.r), y = sc(0, ymax, H - m.b, m.t);
+  let s = frame({ W, H, m, x, y, xt: niceTicks(lo, hi, o.nt || 6), fx: o.fx || (v => v), xlabel: o.xlabel || '' });
+  series.forEach((ser, j) => {
+    const d = dens[j];
+    if (ser.barColor) {
+      for (let i = 0; i < bins; i++) {
+        const x0 = x(lo + i * bw), x1 = x(lo + (i + 1) * bw), c = ser.barColor(lo + (i + .5) * bw);
+        s += `<rect x="${x0 + .5}" y="${y(d[i])}" width="${Math.max(0, x1 - x0 - 1)}" height="${y(0) - y(d[i])}" fill="${c}" opacity=".85"/>`;
+      }
+    } else {
+      let p = `M${x(lo)},${y(0)}`;
+      for (let i = 0; i < bins; i++) p += `L${x(lo + i * bw)},${y(d[i])}L${x(lo + (i + 1) * bw)},${y(d[i])}`;
+      p += `L${x(hi)},${y(0)}Z`;
+      s += `<path d="${p}" fill="${ser.color}" fill-opacity="${ser.opacity ?? .22}" stroke="${ser.color}" stroke-width="1.4"/>`;
+    }
+  });
+  s += vlinesSVG(o.vlines || [], x, m, H);
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}">${s}</svg>`;
+}
+/* доверительные интервалы (forest plot) */
+function ciSVG(rows, o = {}) {
+  const W = o.W || 560, rowH = 38, m = { l: o.ml || 120, r: o.mr || 18, t: 10, b: 38 }, H = m.t + m.b + rows.length * rowH;
+  let [lo, hi] = minmax([rows.flatMap(r => [r.lo, r.hi]), (o.vlines || []).map(v => v.x)]);
+  const pad = (hi - lo) * .12; lo -= pad; hi += pad;
+  const x = sc(lo, hi, m.l, W - m.r);
+  let s = frame({ W, H, m, x, y: v => v, xt: niceTicks(lo, hi, o.nt || 6), fx: o.fx || (v => v), xlabel: o.xlabel || '' });
+  s += vlinesSVG(o.vlines || [], x, m, H);
+  rows.forEach((r, i) => {
+    const cy = m.t + rowH * i + rowH / 2;
+    s += `<text class="lbl" x="${m.l - 10}" y="${cy + 4}" text-anchor="end" fill="${r.color}" style="fill:${r.color}">${r.label}</text>`;
+    s += `<line x1="${x(r.lo)}" x2="${x(r.hi)}" y1="${cy}" y2="${cy}" stroke="${r.color}" stroke-width="3" stroke-linecap="round"/>`;
+    s += `<circle cx="${x(r.mid)}" cy="${cy}" r="5" fill="${r.color}" stroke="#0d1117" stroke-width="2"/>`;
+    if (r.note) s += `<text class="tick" x="${x(r.hi) + 8}" y="${cy + 4}">${r.note}</text>`;
+  });
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}">${s}</svg>`;
+}
+
+/* ---------- подсветка Python и просмотрщик кода ---------- */
+function escHtml(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function highlightPy(src) {
+  const KW = new Set('def return if elif else for in not and or is None True False import from as raise while with lambda try except finally class pass break continue yield'.split(' '));
+  const BI = new Set('float int len min max range isinstance hasattr getattr repr callable any all tuple dict print bool str list'.split(' '));
+  const re = /(#[^\n]*)|([rbuf]?"""[\s\S]*?"""|[rbuf]?'''[\s\S]*?'''|[rbuf]?"(?:\\.|[^"\\\n])*"|[rbuf]?'(?:\\.|[^'\\\n])*')|(\b\d+(?:\.\d*)?(?:e[+-]?\d+)?\b)|(@\w+)|([A-Za-z_]\w*)|([\s\S])/g;
+  let out = '', m, prev = '';
+  const wrap = (cls, t) => t.split('\n').map(p => p ? `<span class="tk-${cls}">${escHtml(p)}</span>` : '').join('\n');
+  while ((m = re.exec(src))) {
+    if (m[1]) out += wrap('c', m[1]);
+    else if (m[2]) out += wrap(m[2].includes('"""') ? 'd' : 's', m[2]);
+    else if (m[3]) out += wrap('m', m[3]);
+    else if (m[4]) out += wrap('f', m[4]);
+    else if (m[5]) { const w = m[5]; out += KW.has(w) ? wrap('k', w) : prev === 'def' ? wrap('f', w) : BI.has(w) ? wrap('b', w) : escHtml(w); prev = w; continue; }
+    else out += escHtml(m[6]);
+    if (m[6] && !/\s/.test(m[6])) prev = '';
+  }
+  return out;
+}
+function codeViewer(el, src) {
+  const lines = highlightPy(src.replace(/\r/g, '').replace(/^\n/, '')).split('\n');
+  el.innerHTML = lines.map((l, i) => `<div class="ln" data-n="${i + 1}"><span class="n">${i + 1}</span><span>${l || ' '}</span></div>`).join('');
+  const rows = Array.from(el.children);
+  return {
+    show(ranges, sub = []) {
+      rows.forEach(r => r.classList.remove('hl', 'hl2'));
+      const mark = (rs, cls) => rs.forEach(([a, b]) => { for (let i = a; i <= b; i++) rows[i - 1] && rows[i - 1].classList.add(cls); });
+      mark(sub, 'hl2'); mark(ranges, 'hl');
+      const first = (ranges[0] || sub[0]); if (!first) return;
+      el.scrollTo({ top: Math.max(0, rows[first[0] - 1].offsetTop - 36), behavior: 'smooth' });
+    }
+  };
+}
+function bindFlow(viewer) {
+  $$('.step').forEach(st => st.addEventListener('click', () => {
+    $$('.step').forEach(s => s.classList.remove('active')); st.classList.add('active');
+    const parse = a => (a || '').split(',').filter(Boolean).map(r => r.split('-').map(Number)).map(([a, b]) => [a, b || a]);
+    viewer.show(parse(st.dataset.lines), parse(st.dataset.sub));
+  }));
+  $$('.chip[data-lines]').forEach(c => c.addEventListener('click', () => {
+    $$('.step').forEach(s => s.classList.remove('active'));
+    const [a, b] = c.dataset.lines.split('-').map(Number); viewer.show([[a, b]]);
+  }));
+}
+
+/* агрегаты из Cookie_Cats_cleaned_v01.csv */
+const AGG = {
+  gate_30: { n: 44700, retention_1: 20034, retention_7: 8502 },
+  gate_40: { n: 45489, retention_1: 20119, retention_7: 8279 },
+};
+
+/* ---------- порт z-test.py ---------- */
+function proportionsZtest(kT, nT, kC, nC, alt) {
+  const pT = kT / nT, pC = kC / nC, diff = pT - pC;
+  const pp = (kT + kC) / (nT + nC), se = Math.sqrt(pp * (1 - pp) * (1 / nT + 1 / nC));
+  if (se === 0) return { z: 0, p: 1, se, pp };
+  const z = diff / se;
+  const p = alt === 'two-sided' ? 2 * normSf(Math.abs(z)) : alt === 'greater' ? normSf(z) : normCdf(z);
+  return { z, p, se, pp };
+}
+/* бутстрэп разницы средних 0/1: среднее ресэмпла ~ Binomial(n, p̂)/n ≈ N(p̂, p̂(1−p̂)/n) */
+function bootstrapBinary(kT, nT, kC, nC, nBoot, seed, alt) {
+  const r = mulberry32(seed), g = makeGauss(r);
+  const pT = kT / nT, pC = kC / nC, sT = Math.sqrt(pT * (1 - pT) / nT), sC = Math.sqrt(pC * (1 - pC) / nC);
+  const diffs = new Float64Array(nBoot);
+  for (let i = 0; i < nBoot; i++) {
+    const mt = Math.round((pT + sT * g()) * nT) / nT, mc = Math.round((pC + sC * g()) * nC) / nC; // дискретно, как настоящие средние
+    diffs[i] = mt - mc;
+  }
+  let le = 0, ge = 0; for (const d of diffs) { if (d <= 0) le++; if (d >= 0) ge++; }
+  const pL = le / nBoot, pR = ge / nBoot;
+  const p = alt === 'two-sided' ? Math.min(1, 2 * Math.min(pL, pR)) : alt === 'greater' ? pL : pR;
+  const sorted = Float64Array.from(diffs).sort();
+  return { p, pL, pR, diffs, ci: [percentile(sorted, 2.5), percentile(sorted, 97.5)] };
+}
+function analyze(metric, S) {
+  const c = AGG.gate_30, t = AGG.gate_40;
+  const kC = c[metric], nC = c.n, kT = t[metric], nT = t.n, pC = kC / nC, pT = kT / nT;
+  const Z = proportionsZtest(kT, nT, kC, nC, S.alt);
+  const B = bootstrapBinary(kT, nT, kC, nC, S.nboot, S.seed + (metric === 'retention_7' ? 1 : 0), S.alt);
+  return { metric, kC, nC, kT, nT, pC, pT, diff: pT - pC, Z, B, sig: Z.p < S.alpha && B.p < S.alpha };
+}
+
+/* ---------- UI ---------- */
+const S = { metric: 'retention_1', alt: 'two-sided', alpha: 0.05, nboot: 5000, seed: 42 };
+$$('#seg-metric button').forEach(b => b.onclick = () => { $$('#seg-metric button').forEach(x => x.classList.remove('on')); b.classList.add('on'); S.metric = b.dataset.v; run(); });
+$('#alt').onchange = e => { S.alt = e.target.value; run(); };
+$('#alpha').oninput = e => { S.alpha = +e.target.value; run(); };
+$('#nboot').oninput = e => { S.nboot = +e.target.value; runD(); };
+$('#seed').oninput = e => { S.seed = +e.target.value || 0; runD(); };
+
+function drawGroupCI() {
+  for (const [metric, el] of [['retention_1', '#ch-r1'], ['retention_7', '#ch-r7']]) {
+    const rows = [['gate_30', '#58a6ff'], ['gate_40', '#f0883e']].map(([g, color]) => {
+      const n = AGG[g].n, k = AGG[g][metric], p = k / n, h = 1.96 * Math.sqrt(p * (1 - p) / n);
+      return { label: g, color, mid: p * 100, lo: (p - h) * 100, hi: (p + h) * 100, note: `${(p * 100).toFixed(2)}%  (${k.toLocaleString('ru')} из ${n.toLocaleString('ru')})` };
+    });
+    $(el).innerHTML = ciSVG(rows, { ml: 70, mr: 190, nt: 4, xlabel: 'удержание, %', fx: v => v.toFixed(1) + '%' });
+  }
+}
+
+function drawZ(R) {
+  const W = 560, H = 270, m = { l: 16, r: 14, t: 16, b: 38 }, z = R.Z.z, a = S.alpha;
+  const lim = Math.max(4, Math.abs(z) + 1), x = sc(-lim, lim, m.l, W - m.r), y = sc(0, 0.43, H - m.b, m.t);
+  let s = frame({ W, H, m, x, y, xt: niceTicks(-lim, lim, 8), xlabel: 'z' });
+  const area = (a0, b0, fill, op) => { let p = `M${x(a0)},${y(0)}`; const st = (b0 - a0) / 120; for (let v = a0; v <= b0 + 1e-9; v += st) p += `L${x(v)},${y(normPdf(v))}`; return `<path d="${p}L${x(b0)},${y(0)}Z" fill="${fill}" fill-opacity="${op}"/>`; };
+  // область отвержения
+  if (S.alt === 'two-sided') { const c = normInv(1 - a / 2); s += area(-lim, -c, '#f85149', .22) + area(c, lim, '#f85149', .22); s += vlinesSVG([{ x: -c, color: '#f85149', dash: true, label: '−' + c.toFixed(2), anchor: 'end' }, { x: c, color: '#f85149', dash: true, label: c.toFixed(2) }], x, m, H); }
+  else if (S.alt === 'greater') { const c = normInv(1 - a); s += area(c, lim, '#f85149', .22) + vlinesSVG([{ x: c, color: '#f85149', dash: true, label: c.toFixed(2) }], x, m, H); }
+  else { const c = normInv(a); s += area(-lim, c, '#f85149', .22) + vlinesSVG([{ x: c, color: '#f85149', dash: true, label: c.toFixed(2), anchor: 'end' }], x, m, H); }
+  // p-value
+  if (S.alt === 'two-sided') { const az = Math.abs(z); s += area(-lim, -az, '#f0883e', .75) + area(az, lim, '#f0883e', .75); }
+  else if (S.alt === 'greater') s += area(Math.min(z, lim), lim, '#f0883e', .75);
+  else s += area(-lim, Math.max(z, -lim), '#f0883e', .75);
+  // кривая
+  let p = ''; for (let v = -lim; v <= lim; v += lim / 150) p += (p ? 'L' : 'M') + x(v) + ',' + y(normPdf(v));
+  s += `<path d="${p}" fill="none" stroke="#e6edf3" stroke-width="1.8"/>`;
+  s += `<line x1="${x(z)}" x2="${x(z)}" y1="${m.t}" y2="${H - m.b}" stroke="#e6edf3" stroke-width="2"/><text class="vl" x="${x(z) + (z < 0 ? 6 : -6)}" y="${m.t + 40}" fill="#e6edf3" text-anchor="${z < 0 ? 'start' : 'end'}">z = ${z.toFixed(3)}</text>`;
+  $('#ch-z').innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}">${s}</svg>`;
+  $('#z-formula').innerHTML = `p̂ = ${R.Z.pp.toFixed(4)} · SE<sub>H₀</sub> = ${(R.Z.se * 100).toFixed(3)} п.п. · z = ${(R.diff * 100).toFixed(3)} / ${(R.Z.se * 100).toFixed(3)} = <b>${z.toFixed(3)}</b> → p = <b>${fmtP(R.Z.p)}</b>`;
+}
+
+function drawBoot(R) {
+  const B = R.B, useLeft = S.alt === 'greater' || (S.alt === 'two-sided' && B.pL <= B.pR);
+  const lo0 = Math.min(B.diffs.reduce((a, b) => Math.min(a, b)), 0), hi0 = Math.max(B.diffs.reduce((a, b) => Math.max(a, b)), 0);
+  const pad = (hi0 - lo0) * .05;
+  $('#ch-boot').innerHTML = histSVG([{ values: B.diffs, barColor: v => (useLeft ? v <= 0 : v >= 0) ? '#f0883e' : '#58a6ff' }],
+    { lo: lo0 - pad, hi: hi0 + pad, bins: 60, H: 270, xlabel: 'Δ, п.п.', fx: v => (v * 100).toFixed(2),
+      vlines: [{ x: 0, color: '#f85149', label: 'Δ = 0', anchor: R.diff < 0 ? 'end' : 'start' }, { x: B.ci[0], color: '#bc8cff', dash: true, label: '2.5%' }, { x: B.ci[1], color: '#bc8cff', dash: true, label: '97.5%' }] });
+  const formula = S.alt === 'two-sided' ? `p = min(1, 2·min(${B.pL.toFixed(4)}, ${B.pR.toFixed(4)}))` : S.alt === 'greater' ? `p = P(Δ ≤ 0) = ${B.pL.toFixed(4)}` : `p = P(Δ ≥ 0) = ${B.pR.toFixed(4)}`;
+  $('#b-formula').innerHTML = `P(Δ ≤ 0) = ${B.pL.toFixed(4)} · P(Δ ≥ 0) = ${B.pR.toFixed(4)} · ${formula} = <b>${fmtP(B.p)}</b>`;
+}
+
+function run() {
+  $('#v-alpha').textContent = S.alpha.toFixed(2); $('#v-nboot').textContent = S.nboot;
+  const R = analyze(S.metric, S);
+  $('#k-c').textContent = (R.pC * 100).toFixed(2) + '%'; $('#k-c-s').textContent = `${R.kC.toLocaleString('ru')} / ${R.nC.toLocaleString('ru')}`;
+  $('#k-t').textContent = (R.pT * 100).toFixed(2) + '%'; $('#k-t-s').textContent = `${R.kT.toLocaleString('ru')} / ${R.nT.toLocaleString('ru')}`;
+  $('#k-d').textContent = fmtS(R.diff * 100, 2); $('#k-d').className = 'v ' + (R.diff < 0 ? 'c-bad' : 'c-good');
+  $('#k-d-s').textContent = `отн. ${fmtS(R.diff / R.pC * 100, 1)}%`;
+  $('#k-z').textContent = R.Z.z.toFixed(3); $('#k-zp').innerHTML = `p = ${fmtP(R.Z.p)} ${sigBadge(R.Z.p, S.alpha)}`;
+  $('#k-b').textContent = fmtP(R.B.p); $('#k-bs').innerHTML = `${S.nboot} рес. ${sigBadge(R.B.p, S.alpha)}`;
+  drawZ(R); drawBoot(R);
+
+  const all = ['retention_1', 'retention_7'].map(m => analyze(m, S));
+  $('#restable').innerHTML = `<tr><th>metric</th><th class="num">gate_30_%</th><th class="num">gate_40_%</th><th class="num">diff_pp</th><th class="num">z_stat</th><th class="num">z_pvalue</th><th class="num">boot_pvalue</th><th>significant</th></tr>` +
+    all.map(r => `<tr><td>${r.metric}</td><td class="num c-ctrl">${(r.pC * 100).toFixed(2)}</td><td class="num c-test">${(r.pT * 100).toFixed(2)}</td><td class="num ${r.diff < 0 ? 'c-bad' : 'c-good'}">${fmtS(r.diff * 100, 2)}</td><td class="num">${r.Z.z.toFixed(3)}</td><td class="num">${fmtP(r.Z.p)}</td><td class="num">${fmtP(r.B.p)}</td><td>${r.sig ? '<span class="badge yes">True</span>' : '<span class="badge no">False</span>'}</td></tr>`).join('');
+  const [r1, r7] = all;
+  $('#verdict').innerHTML = `
+    <p style="margin:0 0 8px"><b>retention_1:</b> ${fmtS(r1.diff * 100, 2)} п.п. у gate_40 — ${r1.sig ? '<span class="c-good">значимо</span>' : '<span class="muted">не значимо</span>'} при α = ${S.alpha.toFixed(2)} (z: ${fmtP(r1.Z.p)}, boot: ${fmtP(r1.B.p)}).</p>
+    <p style="margin:0 0 8px"><b>retention_7:</b> ${fmtS(r7.diff * 100, 2)} п.п. у gate_40 — ${r7.sig ? '<span class="c-good">значимо</span>' : '<span class="muted">не значимо</span>'} (z: ${fmtP(r7.Z.p)}, boot: ${fmtP(r7.B.p)}).</p>
+    <p style="margin:0" class="muted">Перенос ворот на 40-й уровень не повышает удержание. Недельное удержание у gate_40 даже ниже, поэтому данные говорят в пользу gate_30.</p>`;
+}
+const runD = debounce(run, 120);
+
+const viewer = codeViewer($('#code-view'), $('#py-src').textContent);
+bindFlow(viewer);
+$$('.step')[3].click();
+drawGroupCI();
+run();
+</script>
+</body>
+</html>
